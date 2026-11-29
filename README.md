@@ -8,7 +8,7 @@
 
 [![Imagine Cup 2027](https://img.shields.io/badge/Microsoft_Imagine_Cup-2027_Healthcare-0078D4?style=for-the-badge&logo=microsoft&logoColor=white)](https://imaginecup.microsoft.com/)
 [![Azure Cloud](https://img.shields.io/badge/Cloud-Microsoft_Azure-0089D6?style=for-the-badge&logo=microsoftazure&logoColor=white)](https://azure.microsoft.com/)
-[![FHIR Compliant](https://img.shields.io/badge/Interoperability-HL7_%2F_FHIR-E11D48?style=for-the-badge)](https://hl7.org/fhir/)
+[![FHIR Integration Planned](https://img.shields.io/badge/Interoperability-FHIR_planned-E11D48?style=for-the-badge)](https://hl7.org/fhir/)
 [![Clinical AI](https://img.shields.io/badge/AI_Safety-Human--in--the--Loop-10B981?style=for-the-badge)](#7-safety-ethics--compliance)
 
 > *"OmniTriage AI turns the paperwork, vitals, and scans of every arriving patient into one ranked, explainable risk queue, so the sickest patient is seen first."*
@@ -189,53 +189,68 @@ The fusion model does **not** rely on an LLM to make the final triage decision. 
 ## 🚀 6. Getting Started
 
 ### Prerequisites
-* **Node.js** `v20+` and **Python** `3.11+`
-* **Azure Subscription** with access to Azure AI Document Intelligence, Azure OpenAI, and Azure Health Data Services
-* **Docker** (for local containerized services)
+* **Node.js** `v20.9+` and **Python** `3.11+`
+* **Docker Compose** (for local infrastructure)
+* **GNU Make** (optional, for the `make` shortcuts)
+
+The current scaffold does not require Azure credentials or connect to Azure services.
 
 ### Repository Structure
+
 ```text
 omnitriage-ai/
-├── apps/
-│   └── web-dashboard/          # Next.js / React clinician dashboard & SignalR client
-├── services/
-│   ├── ingestion-api/          # FastAPI gateway, image quality checks & Service Bus producer
-│   ├── ocr-extraction/         # Azure Document Intelligence + Schema-constrained LLM worker
-│   ├── fusion-engine/          # LightGBM triage model, SHAP explainer & Safety Rule layer
-│   └── fhir-connector/         # HL7 / FHIR transformation & EHR write-back service
-├── ml-pipelines/
-│   ├── synthetic-data/         # Synthetic handwritten intake form & lab report generator
-│   └── training/               # MIMIC-IV-ED preprocessing, calibration & fairness evaluation
-├── infra/                      # Bicep / Terraform templates for Azure deployment
-└── README.md
+├── apps/web/                   # Next.js clinician UI starter
+├── services/                   # FastAPI gateway plus planned service boundaries
+├── libs/                       # Shared Python schemas and generated TS API types
+├── db/                         # Migration and synthetic seed locations
+├── ml/                         # Dataset adapters, training, and evaluation locations
+├── infra/                      # Local, Azure, Kubernetes, and monitoring locations
+├── docs/                       # Architecture, safety, and pitch materials
+├── scripts/                    # Local development helpers
+└── tests/                      # Safety and integration tests
 ```
 
 ### Local Development Setup
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/your-org/omnitriage-ai.git
-   cd omnitriage-ai
+This repository is currently a **starter scaffold**, not a working clinical system.
+Only the gateway health endpoint and a static web landing page are implemented.
+The local Compose stack starts PostgreSQL, Redis, and MinIO; clinical services,
+authentication, data persistence, model inference, and FHIR integration are not
+implemented. Use synthetic data only.
+
+1. **Install prerequisites**
+   ```powershell
+   # Python 3.11+, Node.js 20.9+, and Docker Compose
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   python -m pip install -e ".[dev]"
    ```
 
-2. **Configure environment variables**
-   ```bash
-   cp .env.example .env
-   # Populate AZURE_DOC_INTELLIGENCE_ENDPOINT, AZURE_OPENAI_KEY, FHIR_SERVER_URL, and SIGNALR_CONNECTION_STRING
+2. **Configure local environment and start infrastructure**
+   ```powershell
+   Copy-Item .env.example .env
+   docker compose up -d
    ```
 
-3. **Start backend microservices & ML endpoints**
-   ```bash
-   docker-compose up --build -d
+3. **Run checks and seed synthetic examples**
+   ```powershell
+   make test
+   make lint
+   make seed
    ```
 
-4. **Launch the Clinician Dashboard**
-   ```bash
-   cd apps/web-dashboard
-   npm install
+4. **Start the starter services**
+   ```powershell
+   # In one terminal, from the repository root:
+   uvicorn services.gateway.app.main:app --reload
+
+   # In another terminal:
+   cd apps/web
+   npm ci
    npm run dev
    ```
-   Open `http://localhost:3000` to view the live triage queue and upload sample intake forms.
+   The static web starter is at `http://localhost:3000`; the gateway health check
+   is at `http://localhost:8000/health`. Neither is connected to clinical data.
 
 ---
 
